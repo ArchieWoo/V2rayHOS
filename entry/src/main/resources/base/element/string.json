@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "V2rayHOS entry module"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "V2rayHOS main ability"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "V2rayHOS"
+    },
+    {
+      "name": "camera_permission_reason",
+      "value": "Used to scan proxy QR codes."
+    },
+    {
+      "name": "VpnEntryAbility_desc",
+      "value": "V2rayHOS VPN extension"
+    }
+  ]
+}

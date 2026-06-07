@@ -1,0 +1,12 @@
+{
+  "name": "v2rayhos",
+  "version": "1.0.0",
+  "description": "HarmonyOS native V2Ray client starter for personal use.",
+  "main": "",
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@ohos/hvigor": "6.24.2",
+    "@ohos/hvigor-ohos-plugin": "6.24.2"
+  }
+}

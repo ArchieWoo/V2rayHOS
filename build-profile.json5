@@ -1,0 +1,67 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\77021\\.ohos\\config\\default_V2rayHOS_wOjFNXIaYNEhEEeOMJy6LoAtmK2DPgwKASviZQD3Uu0=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001BBA98099B2F9088957250EF2310D1596D762EE508E48A2D79F43EF0552D1A36B18EAEE2F11F90C9",
+          "profile": "C:\\Users\\77021\\.ohos\\config\\default_V2rayHOS_wOjFNXIaYNEhEEeOMJy6LoAtmK2DPgwKASviZQD3Uu0=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\77021\\.ohos\\config\\default_V2rayHOS_wOjFNXIaYNEhEEeOMJy6LoAtmK2DPgwKASviZQD3Uu0=.p12",
+          "storePassword": "0000001B4B4C7BF9223F36ADDF35CCA02D682EB9A484DE95DC62C25F853C8AE14C9C1C5CD3067F3A643B2A"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "targetSdkVersion": "6.1.1(24)",
+        "compatibleSdkVersion": "5.0.0(12)",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ],
+    "capabilities": [
+      {
+        "bundleName": "com.v2ray.hos",
+        "config": [
+          {
+            "name": "Push Kit",
+            "capability": "com.huawei.service.push.base_service"
+          }
+        ]
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}

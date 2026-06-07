@@ -1,0 +1,13 @@
+string EntryAbility_desc 0x01000004
+string EntryAbility_label 0x01000005
+string VpnEntryAbility_desc 0x0100000b
+string app_name 0x01000000
+string camera_permission_reason 0x0100000a
+string module_desc 0x01000006
+color app_icon_background 0x01000001
+color start_window_background 0x01000007
+media app_icon 0x01000002
+media app_icon_foreground 0x01000003
+media start_icon 0x01000008
+media v2ray_icon 0x0100000c
+profile main_pages 0x01000009

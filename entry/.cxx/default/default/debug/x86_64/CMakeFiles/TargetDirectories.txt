@@ -1,0 +1,3 @@
+F:/03_V2RayNg/V2rayHOS/entry/.cxx/default/default/debug/x86_64/CMakeFiles/v2rayhoscore.dir
+F:/03_V2RayNg/V2rayHOS/entry/.cxx/default/default/debug/x86_64/CMakeFiles/edit_cache.dir
+F:/03_V2RayNg/V2rayHOS/entry/.cxx/default/default/debug/x86_64/CMakeFiles/rebuild_cache.dir
