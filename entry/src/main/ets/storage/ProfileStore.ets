@@ -5,6 +5,7 @@ import { ProxyProfile } from '../model/ProxyProfile';
 const PREFERENCES_NAME: string = 'v2rayhos_profiles';
 const PROFILES_KEY: string = 'profiles';
 const SELECTED_PROFILE_KEY: string = 'selected_profile_id';
+const SUBSCRIPTION_URL_KEY: string = 'subscription_url';
 
 export interface StoredProfiles {
   profiles: ProxyProfile[];
@@ -43,6 +44,24 @@ export class ProfileStore {
       const store = await preferences.getPreferences(context, PREFERENCES_NAME);
       await store.put(PROFILES_KEY, JSON.stringify(profiles));
       await store.put(SELECTED_PROFILE_KEY, ProfileStore.normalizeSelectedId(profiles, selectedProfileId));
+      await store.flush();
+    } catch (error) {
+    }
+  }
+
+  static async loadSubscriptionUrl(context: common.Context): Promise<string> {
+    try {
+      const store = await preferences.getPreferences(context, PREFERENCES_NAME);
+      return (await store.get(SUBSCRIPTION_URL_KEY, '')).toString();
+    } catch (error) {
+      return '';
+    }
+  }
+
+  static async saveSubscriptionUrl(context: common.Context, url: string): Promise<void> {
+    try {
+      const store = await preferences.getPreferences(context, PREFERENCES_NAME);
+      await store.put(SUBSCRIPTION_URL_KEY, url);
       await store.flush();
     } catch (error) {
     }

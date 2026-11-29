@@ -51,7 +51,7 @@ export class NativeCoreBridge {
     return this.core.getStats();
   }
 
-  pingOutbound(configJson: string, datDir: string, url: string = 'https://www.gstatic.com/generate_204', timeoutSeconds: number = 10): NativePingResult {
+  pingOutbound(configJson: string, datDir: string, url: string = 'https://www.google.com/generate_204', timeoutSeconds: number = 10): NativePingResult {
     return this.core.pingOutbound(configJson, datDir, url, timeoutSeconds, 'socks5://127.0.0.1:10825');
   }
 }

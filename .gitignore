@@ -1,0 +1,54 @@
+# --- HarmonyOS / DevEco build outputs ---
+/.hvigor/
+/.idea/
+/.appanalyzer/
+/oh_modules/
+/entry/build/
+/entry/.cxx/
+/entry/.preview/
+/build/
+*.hap
+*.hsp
+*.har
+*.dmp
+*.log
+
+# --- AI / agent notes: private, never publish ---
+/agent.md
+/AGENTS.md
+/CLAUDE.md
+/.cursor/
+/.continue/
+/.aider*
+*.ai.md
+
+# --- Signing material: never commit ---
+/build-profile.json5
+/build-profile.local.json5
+/local.properties
+/.ohos/
+*.p12
+*.p7b
+*.cer
+*.csr
+*.keystore
+*.jks
+
+# --- Build artifacts that must never be published ---
+*.hqf
+*.app
+
+# --- Local generated files ---
+/icon-design/renders/
+/icon-design/candidates/*.png
+/docs/assets/*.tmp
+
+# --- Personal screenshots: never publish ---
+/docs/assets/screenshot*
+/docs/assets/*-screenshot*
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

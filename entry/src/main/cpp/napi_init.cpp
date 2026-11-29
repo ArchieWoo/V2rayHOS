@@ -9,6 +9,7 @@
 #include <cstring>
 #include <dlfcn.h>
 #include <fcntl.h>
+#include <mutex>
 #include <sstream>
 #include <string>
 #include <unistd.h>
@@ -28,6 +29,7 @@ std::atomic_bool g_xrayRunning(false);
 std::atomic_bool g_tunRunning(false);
 std::atomic<int64_t> g_uploadBytes(0);
 std::atomic<int64_t> g_downloadBytes(0);
+std::mutex g_coreMutex;
 std::string g_lastMessage = "Native bridge ready.";
 void *g_xrayHandle = nullptr;
 CGoStringFunc g_runXrayFromJson = nullptr;
@@ -273,6 +275,32 @@ bool LoadXrayCore(std::string &message)
     return true;
 }
 
+bool StopXrayCoreLocked(std::string &message)
+{
+    if (!g_xrayRunning.load()) {
+        g_tunRunning.store(false);
+        message = "Xray already stopped.";
+        return true;
+    }
+    if (!LoadXrayCore(message)) {
+        return false;
+    }
+    char *raw = g_stopXray();
+    if (raw == nullptr) {
+        message = "libXray stop returned null.";
+        return false;
+    }
+    std::string response(raw);
+    std::free(raw);
+    if (!ResponseOk(response, message)) {
+        return false;
+    }
+    g_xrayRunning.store(false);
+    g_tunRunning.store(false);
+    message = "Xray core stopped.";
+    return true;
+}
+
 bool ParsePingResponse(const std::string &json, int64_t &delay, std::string &message)
 {
     delay = -1;
@@ -340,6 +368,7 @@ napi_value ValidateConfig(napi_env env, napi_callback_info info)
 
 napi_value SetTunFd(napi_env env, napi_callback_info info)
 {
+    std::lock_guard<std::mutex> lock(g_coreMutex);
     size_t argc = 1;
     napi_value args[1] = { nullptr };
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
@@ -351,7 +380,10 @@ napi_value SetTunFd(napi_env env, napi_callback_info info)
         return CreateResult(env, false, "Invalid TUN fd.");
     }
     if (g_xrayRunning.load()) {
-        return CreateResult(env, false, "Cannot set TUN fd while Xray is running.");
+        std::string stopMessage;
+        if (!StopXrayCoreLocked(stopMessage)) {
+            return CreateResult(env, false, "Cannot stop existing Xray before setting TUN fd: " + stopMessage);
+        }
     }
     std::string message;
     if (!LoadXrayCore(message)) {
@@ -359,8 +391,7 @@ napi_value SetTunFd(napi_env env, napi_callback_info info)
         return CreateResult(env, false, message);
     }
     if (!MakeFdInheritable(tunFd, message)) {
-        g_tunRunning.store(false);
-        return CreateResult(env, false, message);
+        message = "TUN fd fcntl warning (ignored, same-process dlopen): " + message;
     }
     g_uploadBytes.store(0);
     g_downloadBytes.store(0);
@@ -371,6 +402,7 @@ napi_value SetTunFd(napi_env env, napi_callback_info info)
 
 napi_value StartXray(napi_env env, napi_callback_info info)
 {
+    std::lock_guard<std::mutex> lock(g_coreMutex);
     size_t argc = 2;
     napi_value args[2] = { nullptr, nullptr };
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
@@ -383,7 +415,10 @@ napi_value StartXray(napi_env env, napi_callback_info info)
         return CreateResult(env, false, "Xray config JSON and work directory are required.");
     }
     if (g_xrayRunning.load()) {
-        return CreateResult(env, true, "Xray already running.");
+        std::string stopMessage;
+        if (!StopXrayCoreLocked(stopMessage)) {
+            return CreateResult(env, false, "Cannot stop existing Xray before restart: " + stopMessage);
+        }
     }
     std::string message;
     if (!LoadXrayCore(message)) {
@@ -416,26 +451,12 @@ napi_value StartXray(napi_env env, napi_callback_info info)
 napi_value StopXray(napi_env env, napi_callback_info info)
 {
     (void)info;
-    if (!g_xrayRunning.load()) {
-        g_tunRunning.store(false);
-        return CreateResult(env, true, "Xray already stopped.");
-    }
+    std::lock_guard<std::mutex> lock(g_coreMutex);
     std::string message;
-    if (!LoadXrayCore(message)) {
+    if (!StopXrayCoreLocked(message)) {
         return CreateResult(env, false, message);
     }
-    char *raw = g_stopXray();
-    if (raw == nullptr) {
-        return CreateResult(env, false, "libXray stop returned null.");
-    }
-    std::string response(raw);
-    std::free(raw);
-    if (!ResponseOk(response, message)) {
-        return CreateResult(env, false, message);
-    }
-    g_xrayRunning.store(false);
-    g_tunRunning.store(false);
-    return CreateResult(env, true, "Xray core stopped.");
+    return CreateResult(env, true, message);
 }
 
 napi_value GetStats(napi_env env, napi_callback_info info)

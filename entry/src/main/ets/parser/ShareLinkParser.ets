@@ -1,5 +1,9 @@
-import buffer from '@ohos.buffer';
-import { ProxyProfile, ProxyProtocol } from '../model/ProxyProfile';
+import {
+  isSupportedShareLink,
+  parseShareLinkToOutboundJson,
+  ShareLinkParseResult
+} from '../core/ShareLinkParser';
+import { ProxyProfile, ProxyProtocol, protocolFromText } from '../model/ProxyProfile';
 
 export interface ParseResult {
   ok: boolean;
@@ -7,127 +11,194 @@ export interface ParseResult {
   error?: string;
 }
 
+interface OutboundUser {
+  id?: string;
+  flow?: string;
+  security?: string;
+}
+
+interface OutboundVnextServer {
+  address?: string;
+  port?: number;
+  users?: Array<OutboundUser>;
+}
+
+interface OutboundServer {
+  address?: string;
+  port?: number;
+  password?: string;
+  method?: string;
+}
+
+interface OutboundPeer {
+  endpoint?: string;
+}
+
+interface OutboundSettings {
+  vnext?: Array<OutboundVnextServer>;
+  servers?: Array<OutboundServer>;
+  peers?: Array<OutboundPeer>;
+}
+
+interface OutboundTlsSettings {
+  serverName?: string;
+}
+
+interface OutboundWsSettings {
+  path?: string;
+}
+
+interface OutboundStreamSettings {
+  network?: string;
+  security?: string;
+  tlsSettings?: OutboundTlsSettings;
+  realitySettings?: OutboundTlsSettings;
+  wsSettings?: OutboundWsSettings;
+}
+
+interface ParsedOutbound {
+  protocol?: string;
+  settings?: OutboundSettings;
+  streamSettings?: OutboundStreamSettings;
+}
+
+let profileCounter: number = 0;
+
+export function isNodeLink(value: string): boolean {
+  const text = value.trim().toLowerCase();
+  return text.startsWith('vmess://') ||
+    text.startsWith('vless://') ||
+    text.startsWith('trojan://') ||
+    text.startsWith('ss://') ||
+    text.startsWith('socks://') ||
+    text.startsWith('hysteria2://') ||
+    text.startsWith('hy2://') ||
+    text.startsWith('wireguard://');
+}
+
+export function nextProfileId(prefix: string): string {
+  profileCounter++;
+  const random = Math.random().toString(36).substring(2, 8);
+  return `${prefix}-${Date.now()}-${profileCounter}-${random}`;
+}
+
+function serverFromOutbound(outbound: ParsedOutbound): string {
+  const settings = outbound.settings;
+  if (settings?.vnext !== undefined && settings.vnext.length > 0) {
+    return settings.vnext[0].address ?? '';
+  }
+  if (settings?.servers !== undefined && settings.servers.length > 0) {
+    return settings.servers[0].address ?? '';
+  }
+  if (settings?.peers !== undefined && settings.peers.length > 0) {
+    const endpoint = settings.peers[0].endpoint ?? '';
+    const colon = endpoint.lastIndexOf(':');
+    return colon > 0 ? endpoint.substring(0, colon) : endpoint;
+  }
+  return '';
+}
+
+function portFromOutbound(outbound: ParsedOutbound): number {
+  const settings = outbound.settings;
+  if (settings?.vnext !== undefined && settings.vnext.length > 0) {
+    return settings.vnext[0].port ?? 0;
+  }
+  if (settings?.servers !== undefined && settings.servers.length > 0) {
+    return settings.servers[0].port ?? 0;
+  }
+  const endpoint = settings?.peers !== undefined && settings.peers.length > 0 ? settings.peers[0].endpoint ?? '' : '';
+  const colon = endpoint.lastIndexOf(':');
+  if (colon > 0) {
+    const port = Number(endpoint.substring(colon + 1));
+    return Number.isFinite(port) ? port : 0;
+  }
+  return 0;
+}
+
+function userIdFromOutbound(outbound: ParsedOutbound): string {
+  const settings = outbound.settings;
+  if (settings?.vnext !== undefined && settings.vnext.length > 0) {
+    const users = settings.vnext[0].users;
+    if (users !== undefined && users.length > 0) {
+      return users[0].id ?? '';
+    }
+  }
+  if (settings?.servers !== undefined && settings.servers.length > 0) {
+    return settings.servers[0].password ?? '';
+  }
+  return '';
+}
+
+function sniFromOutbound(outbound: ParsedOutbound): string {
+  const stream = outbound.streamSettings;
+  if (stream?.realitySettings?.serverName !== undefined) {
+    return stream.realitySettings.serverName;
+  }
+  if (stream?.tlsSettings?.serverName !== undefined) {
+    return stream.tlsSettings.serverName;
+  }
+  return '';
+}
+
+export function profileFromParsed(parsed: ShareLinkParseResult, shareLink: string): ProxyProfile {
+  const outbound = JSON.parse(parsed.outboundJson) as ParsedOutbound;
+  const protocol = protocolFromText(parsed.protocol);
+  const fallbackName = `${parsed.protocol.toUpperCase()} ${serverFromOutbound(outbound)}:${portFromOutbound(outbound)}`;
+  const name = parsed.name.length > 0 ? parsed.name : fallbackName;
+  return {
+    id: nextProfileId(parsed.protocol),
+    name: name,
+    protocol: protocol,
+    shareLink: shareLink,
+    outboundJson: parsed.outboundJson,
+    server: serverFromOutbound(outbound),
+    port: portFromOutbound(outbound),
+    userId: userIdFromOutbound(outbound),
+    network: outbound.streamSettings?.network ?? 'tcp',
+    security: outbound.streamSettings?.security ?? 'none',
+    sni: sniFromOutbound(outbound),
+    path: outbound.streamSettings?.wsSettings?.path ?? '',
+    updatedAt: Date.now()
+  };
+}
+
+export function profileFromShareLink(raw: string): ProxyProfile | null {
+  const text = raw.trim();
+  if (!isNodeLink(text)) {
+    return null;
+  }
+  const parsed = parseShareLinkToOutboundJson(text);
+  if (!parsed.success || parsed.outboundJson.length === 0) {
+    return null;
+  }
+  return profileFromParsed(parsed, text);
+}
+
 export class ShareLinkParser {
   parse(rawValue: string): ParseResult {
     const shareLink = rawValue.trim();
     if (shareLink.length === 0) {
-      return { ok: false, error: 'Import text is empty.' };
+      return { ok: false, error: '导入内容为空。' };
+    }
+    if (!isSupportedShareLink(shareLink)) {
+      return { ok: false, error: '暂不支持这个分享链接格式。' };
+    }
+    if (!isNodeLink(shareLink)) {
+      return { ok: false, error: '这是订阅地址，请用“订阅”按钮导入。' };
     }
 
-    const protocol = this.detectProtocol(shareLink);
-    if (protocol === ProxyProtocol.Unknown) {
-      return { ok: false, error: 'Unsupported share link.' };
-    }
-
-    if (protocol === ProxyProtocol.VMess) {
-      return this.parseVmess(shareLink);
+    const parsed = parseShareLinkToOutboundJson(shareLink);
+    if (!parsed.success || parsed.outboundJson.length === 0) {
+      return { ok: false, error: parsed.message.length > 0 ? parsed.message : '节点链接解析失败。' };
     }
 
     return {
       ok: true,
-      profile: {
-        id: `${protocol}-${Date.now()}`,
-        name: this.makeDisplayName(protocol, shareLink),
-        protocol,
-        shareLink
-      }
+      profile: profileFromParsed(parsed, shareLink)
     };
   }
+}
 
-  private parseVmess(shareLink: string): ParseResult {
-    const payload = shareLink.substring('vmess://'.length).trim();
-    if (payload.length === 0) {
-      return { ok: false, error: 'VMess link is empty.' };
-    }
-
-    try {
-      const jsonText = buffer.from(this.normalizeBase64(payload), 'base64').toString('utf-8');
-      const vmessConfig = JSON.parse(jsonText) as Record<string, Object>;
-      const name = this.firstNotBlank(vmessConfig['ps'], vmessConfig['add'], 'VMess profile');
-      const server = this.firstNotBlank(vmessConfig['add'], undefined, undefined);
-      const portText = this.firstNotBlank(vmessConfig['port'], undefined, undefined);
-      const alterIdText = this.firstNotBlank(vmessConfig['aid'], vmessConfig['alterId'], '0');
-
-      return {
-        ok: true,
-        profile: {
-          id: `${ProxyProtocol.VMess}-${Date.now()}`,
-          name,
-          protocol: ProxyProtocol.VMess,
-          shareLink,
-          server,
-          port: portText ? Number(portText) : undefined,
-          userId: this.firstNotBlank(vmessConfig['id'], undefined, undefined),
-          alterId: Number(alterIdText),
-          encryption: this.firstNotBlank(vmessConfig['scy'], vmessConfig['security'], 'auto'),
-          network: this.firstNotBlank(vmessConfig['net'], undefined, undefined),
-          security: this.firstNotBlank(vmessConfig['tls'], vmessConfig['security'], undefined),
-          sni: this.firstNotBlank(vmessConfig['sni'], vmessConfig['host'], undefined),
-          path: this.firstNotBlank(vmessConfig['path'], undefined, undefined)
-        }
-      };
-    } catch (error) {
-      return {
-        ok: true,
-        profile: {
-          id: `${ProxyProtocol.VMess}-${Date.now()}`,
-          name: this.makeDisplayName(ProxyProtocol.VMess, shareLink),
-          protocol: ProxyProtocol.VMess,
-          shareLink
-        }
-      };
-    }
-  }
-
-  private detectProtocol(shareLink: string): ProxyProtocol {
-    if (shareLink.startsWith('vmess://')) {
-      return ProxyProtocol.VMess;
-    }
-    if (shareLink.startsWith('vless://')) {
-      return ProxyProtocol.VLess;
-    }
-    if (shareLink.startsWith('trojan://')) {
-      return ProxyProtocol.Trojan;
-    }
-    if (shareLink.startsWith('ss://')) {
-      return ProxyProtocol.Shadowsocks;
-    }
-    return ProxyProtocol.Unknown;
-  }
-
-  private makeDisplayName(protocol: ProxyProtocol, shareLink: string): string {
-    const hashIndex = shareLink.indexOf('#');
-    if (hashIndex >= 0 && hashIndex < shareLink.length - 1) {
-      return decodeURIComponent(shareLink.substring(hashIndex + 1));
-    }
-    return `${protocol.toUpperCase()} profile`;
-  }
-
-  private normalizeBase64(value: string): string {
-    let normalized = value.replace(/-/g, '+').replace(/_/g, '/');
-    const padding = normalized.length % 4;
-    if (padding > 0) {
-      normalized += '='.repeat(4 - padding);
-    }
-    return normalized;
-  }
-
-  private firstNotBlank(first?: Object, second?: Object, fallback?: string): string {
-    const firstText = this.toText(first);
-    if (firstText.length > 0) {
-      return firstText;
-    }
-    const secondText = this.toText(second);
-    if (secondText.length > 0) {
-      return secondText;
-    }
-    return fallback ?? '';
-  }
-
-  private toText(value?: Object): string {
-    if (value === undefined || value === null) {
-      return '';
-    }
-    return `${value}`.trim();
-  }
+export function protocolLabel(value?: ProxyProtocol): string {
+  return value === undefined ? 'unknown' : value;
 }

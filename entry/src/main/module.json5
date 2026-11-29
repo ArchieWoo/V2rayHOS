@@ -21,6 +21,10 @@
         "startWindowIcon": "$media:v2ray_icon",
         "startWindowBackground": "$color:start_window_background",
         "exported": true,
+        "backgroundModes": [
+          "dataTransfer",
+          "taskKeeping"
+        ],
         "skills": [
           {
             "entities": [
@@ -45,6 +49,12 @@
     "requestPermissions": [
       {
         "name": "ohos.permission.INTERNET"
+      },
+      {
+        "name": "ohos.permission.GET_NETWORK_INFO"
+      },
+      {
+        "name": "ohos.permission.KEEP_BACKGROUND_RUNNING"
       },
       {
         "name": "ohos.permission.CAMERA",

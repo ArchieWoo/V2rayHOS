@@ -1,0 +1,71 @@
+// 复制本文件为 build-profile.json5，然后填入你自己的 DevEco 调试签名。
+// 不要把你自己的 build-profile.json5、*.p12、*.p7b、*.cer 提交到公开仓库。
+// 在 DevEco Studio 中：File > Project Structure > Signing Configs，
+// 勾选 “Automatically generate signature”，登录华为账号并连接手机，即可自动生成。
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "REPLACE_WITH_YOUR_DEBUG_CER",
+          "keyAlias": "debugKey",
+          "keyPassword": "REPLACE_WITH_YOUR_KEY_PASSWORD",
+          "profile": "REPLACE_WITH_YOUR_DEBUG_P7B",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "REPLACE_WITH_YOUR_DEBUG_P12",
+          "storePassword": "REPLACE_WITH_YOUR_STORE_PASSWORD"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "targetSdkVersion": "6.1.1(24)",
+        "compatibleSdkVersion": "5.0.0(12)",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ],
+    "capabilities": [
+      {
+        "bundleName": "com.v2ray.hos",
+        "config": [
+          {
+            "name": "Push Kit",
+            "capability": "com.huawei.service.push.base_service"
+          }
+        ]
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}

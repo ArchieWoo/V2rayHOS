@@ -1,6 +1,10 @@
 import { http, socket } from '@kit.NetworkKit';
 import { BusinessError } from '@ohos.base';
+import { common } from '@kit.AbilityKit';
 import { ProxyProfile } from '../model/ProxyProfile';
+import { I18n } from '../core/I18n';
+
+const GOOGLE_TEST_URL: string = 'https://www.google.com/generate_204';
 
 export interface LatencyResult {
   ok: boolean;
@@ -11,42 +15,32 @@ export interface LatencyResult {
 export class LatencyTester {
   async test(profile?: ProxyProfile, isVpnConnected: boolean = false): Promise<LatencyResult> {
     if (!profile) {
-      return { ok: false, message: 'Select a profile before ping.' };
+      return { ok: false, message: I18n.t('status.selectProfile') };
     }
-
+    const tcpResult = await this.testProfileServer(profile);
     if (!isVpnConnected) {
+      return tcpResult;
+    }
+    if (tcpResult.ok) {
       return {
-        ok: false,
-        message: 'Start VPN first, then ping Google.'
+        ok: true,
+        latencyMs: tcpResult.latencyMs,
+        message: tcpResult.message
       };
     }
-
-    return this.testGoogleByHttp();
+    return tcpResult;
   }
 
-  async testProfileServer(profile?: ProxyProfile): Promise<LatencyResult> {
-    if (!profile) {
-      return { ok: false, message: 'Select a profile before ping.' };
-    }
-
-    if (!profile.server || !profile.port || profile.port <= 0) {
-      return { ok: false, message: 'This profile has no server or port.' };
-    }
-
-    const tcpSocket = socket.constructTCPSocketInstance();
-    const startedAt = Date.now();
-    return this.connectWithEvents(tcpSocket, profile, startedAt);
-  }
-
-  private async testGoogleByHttp(): Promise<LatencyResult> {
+  async testUrl(url: string, timeoutMs: number = 8000): Promise<LatencyResult> {
     const request = http.createHttp();
     const startedAt = Date.now();
     try {
-      const response = await request.request('https://www.gstatic.com/generate_204', {
+      const response = await request.request(url, {
         method: http.RequestMethod.GET,
         expectDataType: http.HttpDataType.STRING,
-        readTimeout: 8000,
-        connectTimeout: 8000,
+        readTimeout: timeoutMs,
+        connectTimeout: timeoutMs,
+        usingCache: false,
         header: {
           'User-Agent': 'V2rayHOS/1.0',
           'Accept': '*/*',
@@ -58,22 +52,42 @@ export class LatencyTester {
       if (responseCode >= 200 && responseCode < 400) {
         return {
           ok: true,
-          latencyMs,
-          message: `Google reachable ${latencyMs} ms`
+          latencyMs: latencyMs,
+          message: I18n.f('net.ok', [`${latencyMs}`])
         };
       }
       return {
         ok: false,
-        message: `Google ping failed. HTTP ${responseCode}`
+        latencyMs: latencyMs,
+        message: I18n.f('net.failHttp', [`${responseCode}`])
       };
     } catch (error) {
       return {
         ok: false,
-        message: `Google ping failed. ${this.stringifyError(error)}`
+        message: I18n.f('net.fail', [this.stringifyError(error)])
       };
     } finally {
       request.destroy();
     }
+  }
+
+  async testGoogle(profile?: ProxyProfile, context?: common.Context): Promise<LatencyResult> {
+    void profile;
+    void context;
+    return this.testUrl(GOOGLE_TEST_URL, 8000);
+  }
+
+  async testProfileServer(profile?: ProxyProfile): Promise<LatencyResult> {
+    if (!profile) {
+      return { ok: false, message: I18n.t('status.selectProfile') };
+    }
+    if (!profile.server || !profile.port || profile.port <= 0) {
+      return { ok: false, message: I18n.t('node.noServer') };
+    }
+
+    const tcpSocket = socket.constructTCPSocketInstance();
+    const startedAt = Date.now();
+    return this.connectWithEvents(tcpSocket, profile, startedAt);
   }
 
   private connectWithEvents(tcpSocket: socket.TCPSocket, profile: ProxyProfile, startedAt: number): Promise<LatencyResult> {
@@ -82,7 +96,7 @@ export class LatencyTester {
       const timeoutId = setTimeout(() => {
         finish({
           ok: false,
-          message: `Ping timeout ${profile.server}:${profile.port}.`
+          message: I18n.f('node.timeout', [profile.server ?? '', `${profile.port ?? 0}`])
         });
       }, 5000);
 
@@ -90,15 +104,15 @@ export class LatencyTester {
         const latencyMs = Date.now() - startedAt;
         finish({
           ok: true,
-          latencyMs,
-          message: `TCP latency ${latencyMs} ms`
+          latencyMs: latencyMs,
+          message: I18n.f('node.ok', [`${latencyMs}`])
         });
       };
 
       const onClose = (): void => {
         finish({
           ok: false,
-          message: `Ping failed ${profile.server}:${profile.port}. Socket closed before connect.`
+          message: I18n.f('node.closed', [profile.server ?? '', `${profile.port ?? 0}`])
         });
       };
 
@@ -173,8 +187,11 @@ export class LatencyTester {
   }
 
   private formatFailure(profile: ProxyProfile, error: Object): string {
-    const detail = this.stringifyError(error);
-    return `Ping failed ${profile.server}:${profile.port}. ${detail}`;
+    return I18n.f('node.fail', [
+      profile.server ?? '',
+      `${profile.port ?? 0}`,
+      this.stringifyError(error)
+    ]);
   }
 
   private stringifyError(error: Object): string {
