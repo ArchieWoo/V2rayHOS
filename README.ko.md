@@ -158,8 +158,7 @@ $hdc = "C:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\toolchains
 
 > [!CAUTION]
 > 생성된 `build-profile.json5`에는 서명 경로와 암호화된 비밀번호가 포함됩니다.
-> **절대 커밋하지 마세요.** 이미 `.gitignore`에 포함되어 있으며, 정제된 템플릿
-> `build-profile.json5.example`도 제공합니다.
+> **공개적으로 공유하지 마세요.**
 
 ### 4단계 — 빌드 및 설치
 
@@ -255,11 +254,7 @@ GitHub / Gitee 소스
 1. `build-profile.json5`에 release 서명 구성.
 2. `hvigor assembleHap -p buildMode=release`.
 3. `SHA256` 계산 후 HAP과 함께 Releases에 게시.
-4. 릴리스 노트에 설치 방법, 위험, 법적 고지를 기재.
-
-> [!WARNING]
-> `.p12` / `.p7b` / `.cer` / `local.properties` / `build-profile.json5`를 커밋하지 마세요.
-> 이미 커밋했다면 **git 히스토리를 재작성**하고 **서명 자료를 교체**하세요.
+4. 릴리스 노트에 설치 방법과 주의 사항을 기재.
 
 </details>
 
@@ -286,62 +281,6 @@ VPN / 프록시 앱은 Huawei AppGallery에서 **고위험 카테고리**입니�
 
 ---
 
-## ⚖️ GitHub 오픈 소스에 법적 위험이 있나?
-
-> [!NOTE]
-> 일반 정보이며 **법률 자문이 아닙니다**. 구체적인 국가/지역은 현지 변호사와 상담하세요.
-
-**범용 프록시 클라이언트**의 오픈 소스화에서 위험은 "코드 공개" 자체보다
-**용도, 내용, 컴플라이언스**에 있습니다:
-
-| 위험 | 설명 | 위험 감소 |
-| --- | --- | --- |
-| 사용 목적 | 프록시는 중립 기술이나 규제 회피, 무단 접근에 악용될 수 있음 | "합법/학습 목적만" 명시, 서버/노드 미제공 |
-| 서버와 노드 | 실제 고위험은 **서버 운영, 노드 판매, 구독 제공**에서 발생 | 저장소에 서버/노드/구독/키를 **포함하지 않음** |
-| 라이선스 | 코어는 Xray-core(MPL-2.0), gVisor(Apache-2.0) 등 사용 | `LICENSE`와 `THIRD-PARTY-NOTICES.md` 유지, 파일 단위 copyleft 준수 |
-| 상표 | Xray / V2Ray / Huawei 로고 사용은 침해 또는 공식 오인 우려 | 자체 이름/아이콘 사용, "비공식" 명시 |
-| 수출 통제 | 일부 국가는 암호/네트워크 도구를 규제 | 현지 법 확인, 제재 지역 대상 아님 |
-| 플랫폼 약관 | GitHub / Huawei 개발자 약관은 남용 제한 | 약관 준수, 신고 대응 |
-| 개인정보 | 실제 노드, 로그, 기기 정보 커밋은 유출 | 커밋 전 정제, 빌드/서명 ignore |
-
-**결론:**
-
-- ✅ 서버/노드/키가 없는 **범용 클라이언트** 오픈 소스화는 대개 저위험이며 널리 받아들여집니다(v2rayNG, Clash 등과 유사).
-- ⚠️ 실제 법적 위험은 **서버·구독·계정·키를 함께 공개**하거나 **불법 용도를 홍보**할 때 발생합니다.
-- ❌ "서명 불필요 / 심사 우회 / 크랙"을 약속하지 말고, 공식 프로젝트를 사칭하지 마세요.
-
-눈에 띄는 곳에 면책 조항(아래)을 두고 GitHub **Security Advisories / Issue 정제 템플릿 / 브랜치 보호**를 활성화하세요.
-
----
-
-## 🛡️ 개인정보 및 보안
-
-- 텔레메트리 없음; 노드 설정은 앱 sandbox에 저장.
-- 로그에 서버 주소가 포함될 수 있으니 **공유 전 정제**.
-- 실제 노드, UUID, 비밀번호, 구독 토큰, 기기 시리얼을 커밋하지 마세요.
-- 공개 전 빌드 산출물, 서명 설정, git 히스토리 정리(다음 절).
-
----
-
-## 🧹 공개 전 체크리스트
-
-`.gitignore`, `build-profile.json5.example`, `scripts/prepare-open-source.ps1`을 제공합니다.
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\prepare-open-source.ps1 -Clean
-```
-
-> [!CAUTION]
-> `git rm --cached`만으로는 **과거 커밋에서 파일이 삭제되지 않습니다**.
-> 서명 파일, HAP, 크래시 덤프, 로컬 경로를 커밋한 적이 있다면 다음 중 하나가 필요합니다:
->
-> - **방법 A(가장 간단)**: `.git` 삭제 후 깨끗한 저장소를 다시 `git init`;
-> - **방법 B**: `git filter-repo` / BFG로 히스토리 재작성, force push, **서명 자료 교체**.
-
-자세한 내용은 [`docs/open-source-release.md`](docs/open-source-release.md).
-
----
-
 ## 📚 문서
 
 | 문서 | 내용 |
@@ -349,7 +288,6 @@ powershell -ExecutionPolicy Bypass -File .\scripts\prepare-open-source.ps1 -Clea
 | [`docs/install.md`](docs/install.md) | 실기기 설치 전체 흐름 |
 | [`docs/error-codes.md`](docs/error-codes.md) | VPN / Ability / NetStack / Xray 오류 코드 |
 | [`docs/faq.md`](docs/faq.md) | FAQ |
-| [`docs/open-source-release.md`](docs/open-source-release.md) | 오픈 소스, 정리, 배포, 컴플라이언스 |
 | [`docs/rebuild-libxray.md`](docs/rebuild-libxray.md) | 네이티브 코어 재빌드 |
 
 ---
@@ -360,8 +298,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\prepare-open-source.ps1 -Clea
 entry/                        HarmonyOS entry 모듈 (ArkTS + NAPI)
   src/main/ets/               UI / 파싱 / Xray 설정 / VPN 확장
   src/main/cpp/               NAPI 브리지 + prebuilt libxray.so
-docs/                         설치, 오류 코드, 배포, FAQ, 재빌드
-scripts/                      빌드 / 설치 / 검증 / 정리 스크립트
+docs/                         설치, 오류 코드, FAQ, 재빌드
+scripts/                      빌드 / 설치 / 검증 스크립트
 icon-design/                  아이콘 디자인 소스
 ```
 

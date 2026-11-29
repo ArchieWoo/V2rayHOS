@@ -158,8 +158,7 @@ $hdc = "C:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\toolchains
 
 > [!CAUTION]
 > 生成された `build-profile.json5` には署名パスと暗号化パスワードが含まれます。
-> **絶対にコミットしないでください。** 既に `.gitignore` に含まれ、脱敏テンプレート
-> `build-profile.json5.example` も用意しています。
+> **公開共有しないでください。**
 
 ### ステップ 4 — ビルドとインストール
 
@@ -255,11 +254,7 @@ GitHub / Gitee のソース
 1. `build-profile.json5` に release 署名を設定。
 2. `hvigor assembleHap -p buildMode=release`。
 3. `SHA256` を計算し、HAP と共に Releases へ公開。
-4. リリースノートにインストール手順・リスク・法的注意を記載。
-
-> [!WARNING]
-> `.p12` / `.p7b` / `.cer` / `local.properties` / `build-profile.json5` をコミットしないでください。
-> コミット済みの場合は **git 履歴を書き換え**、**署名素材をローテーション**してください。
+4. リリースノートにインストール手順と注意事項を記載。
 
 </details>
 
@@ -286,62 +281,6 @@ VPN / プロキシアプリは HUAWEI AppGallery では**高リスク分類**で
 
 ---
 
-## ⚖️ GitHub でのオープンソースに法的リスクはあるか？
-
-> [!NOTE]
-> 以下は一般的な情報であり、**法的助言ではありません**。具体的な国・地域については弁護士に相談してください。
-
-**汎用プロキシクライアント**のオープンソース化では、リスクは「コード公開」自体よりも
-**用途・内容・コンプライアンス**にあります：
-
-| リスク | 説明 | 低減策 |
-| --- | --- | --- |
-| 用途 | プロキシは中立技術だが、規制回避や不正アクセスに使われ得る | 「合法・学習目的のみ」と明記し、サーバー/ノードを提供しない |
-| サーバーとノード | 実際の高リスクは**サーバー運用・ノード販売・購読提供**から生じる | リポジトリにサーバー/ノード/購読/鍵を**含めない** |
-| ライセンス | コアは Xray-core（MPL-2.0）、gVisor（Apache-2.0）等 | `LICENSE` と `THIRD-PARTY-NOTICES.md` を保持し、ファイル単位の copyleft を遵守 |
-| 商標 | Xray / V2Ray / HUAWEI のロゴ使用は侵害や公式誤認の恐れ | 独自の名称・アイコンを使い「非公式」と明記 |
-| 輸出管理 | 暗号・ネットワークツールを規制する国がある | 現地法を確認し、制裁地域を対象にしない |
-| プラットフォーム規約 | GitHub / HUAWEI 開発者規約は滥用を制限 | 規約を守り、通報に対応 |
-| プライバシー | 実ノード・ログ・端末情報のコミットは漏洩 | コミット前に脱敏、ビルド/署名を ignore |
-
-**結論：**
-
-- ✅ サーバー/ノード/鍵を含まない**汎用クライアント**のオープンソース化は、通常は低リスクで広く受け入れられている（v2rayNG、Clash 等と同様）。
-- ⚠️ 実際の法的リスクは、**サーバー・購読・アカウント・鍵を一緒に公開する**ことや、**違法用途を宣伝する**ことから生じることが多い。
-- ❌ 「署名不要 / 審査回避 / クラック」を謳わない。公式プロジェクトを騙らない。
-
-目立つ場所に免責事項（下記）を置き、GitHub の **Security Advisories / Issue 脱敏テンプレート / ブランチ保護** を有効化してください。
-
----
-
-## 🛡️ プライバシーとセキュリティ
-
-- テレメトリなし。ノード設定はアプリ sandbox に保存。
-- ログにはサーバーアドレスが含まれ得るため、**共有前に脱敏**。
-- 実ノード、UUID、パスワード、購読トークン、端末シリアルをコミットしない。
-- 公開前にビルド成果物・署名設定・git 履歴を削除（次節）。
-
----
-
-## 🧹 公開前チェックリスト
-
-`.gitignore`、`build-profile.json5.example`、`scripts/prepare-open-source.ps1` を用意しています。
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\prepare-open-source.ps1 -Clean
-```
-
-> [!CAUTION]
-> `git rm --cached` だけでは**過去のコミットからファイルは消えません**。
-> 署名ファイル、HAP、クラッシュダンプ、ローカルパスを過去にコミットした場合は、次のいずれかが必要です：
->
-> - **方法 A（最も簡単）**：`.git` を削除し、クリーンなリポジトリを再 `git init`；
-> - **方法 B**：`git filter-repo` / BFG で履歴を書き換え、force push し、**署名素材をローテーション**。
-
-詳細は [`docs/open-source-release.md`](docs/open-source-release.md)。
-
----
-
 ## 📚 ドキュメント
 
 | ドキュメント | 内容 |
@@ -349,7 +288,6 @@ powershell -ExecutionPolicy Bypass -File .\scripts\prepare-open-source.ps1 -Clea
 | [`docs/install.md`](docs/install.md) | 実機インストール手順 |
 | [`docs/error-codes.md`](docs/error-codes.md) | VPN / Ability / NetStack / Xray エラーコード |
 | [`docs/faq.md`](docs/faq.md) | FAQ |
-| [`docs/open-source-release.md`](docs/open-source-release.md) | オープンソース、クリーンアップ、配布、コンプライアンス |
 | [`docs/rebuild-libxray.md`](docs/rebuild-libxray.md) | ネイティブコアの再ビルド |
 
 ---
@@ -360,8 +298,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\prepare-open-source.ps1 -Clea
 entry/                        HarmonyOS entry モジュール（ArkTS + NAPI）
   src/main/ets/               UI / 解析 / Xray 設定 / VPN 拡張
   src/main/cpp/               NAPI ブリッジ + prebuilt libxray.so
-docs/                         インストール、エラーコード、公開、FAQ、再ビルド
-scripts/                      ビルド / インストール / 検証 / クリーンアップ
+docs/                         インストール、エラーコード、FAQ、再ビルド
+scripts/                      ビルド / インストール / 検証スクリプト
 icon-design/                  アイコンデザイン素材
 ```
 

@@ -158,8 +158,7 @@ $hdc = "C:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\toolchains
 4. 保持手机连接，DevEco 会生成 `.p12` / `.p7b` / `.cer` 并写入 `build-profile.json5`。
 
 > [!CAUTION]
-> 生成的 `build-profile.json5` 含签名路径与加密口令，**绝对不要提交到公开仓库**。
-> 本仓库已把它加入 `.gitignore`，并提供了脱敏模板 `build-profile.json5.example`。
+> 生成的 `build-profile.json5` 含签名路径与加密口令，**不要公开分享**。
 
 ### 第 4 步：构建并安装
 
@@ -260,11 +259,7 @@ GitHub / Gitee 源码
 1. 在 `build-profile.json5` 配置 release 签名。
 2. `hvigor assembleHap -p buildMode=release`。
 3. 计算 `SHA256`，随 HAP 一起发布到 Releases。
-4. 在 Release Notes 说明安装方式、风险与法律提示。
-
-> [!WARNING]
-> 不要把 `.p12` / `.p7b` / `.cer` / `local.properties` / `build-profile.json5` 提交到仓库。
-> 如果曾经提交过，必须**重写 git 历史**（见下一节），并**轮换签名材料**。
+4. 在 Release Notes 说明安装方式与注意事项。
 
 </details>
 
@@ -291,63 +286,6 @@ VPN / 代理类应用在华为应用市场属于**高风险品类**，审核非�
 
 ---
 
-## ⚖️ GitHub 开源有法律风险吗？
-
-> [!NOTE]
-> 以下是一般性信息，**不构成法律意见**。涉及具体国家/地区时，请咨询当地律师。
-
-开源一个**通用代理客户端**，风险主要不在“代码公开”本身，而在**用途、内容与合规**：
-
-| 风险点 | 说明 | 降低风险的做法 |
-| --- | --- | --- |
-| 代码用途 | 代理工具本身多为中性技术，但可能被用于规避监管、未授权访问 | 明确声明“仅用于合法合规的网络访问与学习”，不提供服务器/节点 |
-| 服务器与节点 | 真正的高风险往往来自**运营服务器、售卖节点、提供订阅** | 仓库**不含**任何服务器、节点、订阅、密钥 |
-| 许可证合规 | 内核使用 Xray-core（MPL-2.0）、gVisor（Apache-2.0）等 | 保留 `LICENSE` 与 `THIRD-PARTY-NOTICES.md`，遵守文件级 copyleft |
-| 商标与品牌 | 使用 Xray / V2Ray / 华为 Logo 可能侵权或暗示官方关联 | 用自己的名称与图标，明确“非官方” |
-| 出口管制 / 制裁 | 部分国家对加密与网络工具进出口有规定 | 了解所在地法规，不面向受制裁地区分发 |
-| 平台条款 | GitHub / 华为开发者协议对滥用有约束 | 遵守平台条款，及时处理举报 |
-| 隐私数据 | 仓库若含真实节点、日志、设备信息会泄露隐私 | 提交前脱敏，`.gitignore` 排除构建产物与签名 |
-
-**结论：**
-
-- ✅ 开源**通用客户端源码**、不含服务器/节点/密钥，通常是低风险且被广泛接受的做法（类似 v2rayNG、Clash 等）。
-- ⚠️ 真正的法律风险通常来自**你把服务器、订阅、账号、密钥一起公开**，或**宣传用于违法用途**。
-- ❌ 不要提供“免签名 / 绕过审核 / 破解”等承诺；不要用官方 Logo 冒充官方。
-
-建议在仓库显著位置保留免责声明（本项目已在下方提供），并开启 GitHub 的
-**Security Advisories / Issue 脱敏模板 / 分支保护**。
-
----
-
-## 🛡️ 隐私与安全
-
-- App **不含遥测**，节点配置仅保存在应用沙箱。
-- 日志可能包含服务器地址，**分享前请脱敏**。
-- 不要提交真实节点、UUID、密码、订阅 token、设备序列号。
-- 公开仓库前，务必清理构建产物、签名配置与 git 历史（见下节）。
-
----
-
-## 🧹 公开仓库前的清理清单
-
-本仓库已提供 `.gitignore`、`build-profile.json5.example`、`scripts/prepare-open-source.ps1`。
-
-```powershell
-# 用脱敏模板替换本机签名配置（会备份到 build-profile.local.json5）
-powershell -ExecutionPolicy Bypass -File .\scripts\prepare-open-source.ps1 -Clean
-```
-
-> [!CAUTION]
-> 仅仅 `git rm --cached` **不会删除历史提交里的文件**。
-> 如果你之前提交过签名、HAP、崩溃 dump 或本机路径，必须二选一：
->
-> - **方案 A（最简单）**：删掉 `.git`，重新 `git init` 建一个干净仓库；
-> - **方案 B**：用 `git filter-repo` / BFG 重写历史，再 force push，并**轮换签名材料**。
-
-详见 [`docs/open-source-release.md`](docs/open-source-release.md)。
-
----
-
 ## 📚 文档索引
 
 | 文档 | 内容 |
@@ -355,7 +293,6 @@ powershell -ExecutionPolicy Bypass -File .\scripts\prepare-open-source.ps1 -Clea
 | [`docs/install.md`](docs/install.md) | 真机安装全流程 |
 | [`docs/error-codes.md`](docs/error-codes.md) | VPN / Ability / NetStack / Xray 错误码 |
 | [`docs/faq.md`](docs/faq.md) | 常见问题 |
-| [`docs/open-source-release.md`](docs/open-source-release.md) | 开源、清理、分发与合规 |
 | [`docs/rebuild-libxray.md`](docs/rebuild-libxray.md) | 重新构建 native 内核 |
 
 ---
@@ -366,8 +303,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\prepare-open-source.ps1 -Clea
 entry/                        HarmonyOS entry 模块（ArkTS + NAPI）
   src/main/ets/               UI / 解析 / Xray 配置 / VPN 扩展
   src/main/cpp/               NAPI 桥 + prebuilt libxray.so
-docs/                         安装、错误码、开源发布、FAQ、重建内核
-scripts/                      构建 / 安装 / 校验 / 开源清理脚本
+docs/                         安装、错误码、FAQ、重建内核
+scripts/                      构建 / 安装 / 校验脚本
 icon-design/                  图标设计源文件
 ```
 

@@ -159,8 +159,7 @@ $hdc = "C:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\toolchains
 
 > [!CAUTION]
 > The generated `build-profile.json5` contains signing paths and encrypted passwords.
-> **Never commit it.** It is already in `.gitignore`, and a sanitized template
-> `build-profile.json5.example` is provided.
+> **Do not share it publicly.**
 
 ### Step 4 — Build and install
 
@@ -256,11 +255,7 @@ GitHub / Gitee source
 1. Configure release signing in `build-profile.json5`.
 2. `hvigor assembleHap -p buildMode=release`.
 3. Compute `SHA256` and publish it with the HAP in Releases.
-4. Document install steps, risks and legal notes in the release notes.
-
-> [!WARNING]
-> Never commit `.p12` / `.p7b` / `.cer` / `local.properties` / `build-profile.json5`.
-> If they were committed, **rewrite git history** and **rotate signing material**.
+4. Document install steps and notes in the release notes.
 
 </details>
 
@@ -289,65 +284,6 @@ This project makes that path as easy as possible (one-click script + illustrated
 
 ---
 
-## ⚖️ Is open-sourcing on GitHub a legal risk?
-
-> [!NOTE]
-> General information only, **not legal advice**. For your jurisdiction, consult a local lawyer.
-
-Open-sourcing a **generic proxy client**: the risk is rarely “publishing code” itself, but
-**usage, content and compliance**:
-
-| Risk | Description | How to reduce it |
-| --- | --- | --- |
-| Intended use | Proxies are neutral tech but can be abused for evasion or unauthorized access | State “legal/learning use only”, provide no servers/nodes |
-| Servers & nodes | The real risk comes from **operating servers, selling nodes, providing subscriptions** | Repo contains **no** servers, nodes, subscriptions or keys |
-| License compliance | Core uses Xray-core (MPL-2.0), gVisor (Apache-2.0), etc. | Keep `LICENSE` and `THIRD-PARTY-NOTICES.md`, honor file-level copyleft |
-| Trademarks | Using Xray / V2Ray / Huawei logos may infringe or imply affiliation | Use your own name/icon, state “unofficial” |
-| Export control | Some countries regulate crypto/network tools | Know local law, do not target sanctioned regions |
-| Platform terms | GitHub / Huawei developer terms restrict abuse | Follow terms, respond to reports |
-| Private data | Real nodes, logs, device info commit = privacy leak | Sanitize before committing, ignore builds/signing |
-
-**Conclusion:**
-
-- ✅ Open-sourcing a **generic client** without servers/nodes/keys is usually low-risk and widely
-  accepted (similar to v2rayNG, Clash, etc.).
-- ⚠️ The real legal risk usually comes from **publishing servers, subscriptions, accounts or keys
-  together**, or **promoting illegal use**.
-- ❌ Do not promise “no signature / bypass review / cracks”; do not impersonate official projects.
-
-Keep a disclaimer in a prominent place (provided below) and enable GitHub
-**Security Advisories / issue sanitization template / branch protection**.
-
----
-
-## 🛡️ Privacy & security
-
-- No telemetry; node config stays in the app sandbox.
-- Logs may contain server addresses — **sanitize before sharing**.
-- Never commit real nodes, UUIDs, passwords, subscription tokens or device serials.
-- Before publishing, purge build outputs, signing config and git history (next section).
-
----
-
-## 🧹 Pre-publish cleanup checklist
-
-`.gitignore`, `build-profile.json5.example` and `scripts/prepare-open-source.ps1` are provided.
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\prepare-open-source.ps1 -Clean
-```
-
-> [!CAUTION]
-> `git rm --cached` alone **does not remove files from past commits**.
-> If you previously committed signing files, HAPs, crash dumps or local paths, you must either:
->
-> - **Option A (easiest):** delete `.git`, re-`git init` a clean repo;
-> - **Option B:** rewrite history with `git filter-repo` / BFG, force push, and **rotate signing material**.
-
-See [`docs/open-source-release.md`](docs/open-source-release.md).
-
----
-
 ## 📚 Documentation
 
 | Doc | Content |
@@ -355,7 +291,6 @@ See [`docs/open-source-release.md`](docs/open-source-release.md).
 | [`docs/install.md`](docs/install.md) | Full device installation flow |
 | [`docs/error-codes.md`](docs/error-codes.md) | VPN / Ability / NetStack / Xray error codes |
 | [`docs/faq.md`](docs/faq.md) | FAQ |
-| [`docs/open-source-release.md`](docs/open-source-release.md) | Open source, cleanup, distribution, compliance |
 | [`docs/rebuild-libxray.md`](docs/rebuild-libxray.md) | Rebuild the native core |
 
 ---
@@ -366,8 +301,8 @@ See [`docs/open-source-release.md`](docs/open-source-release.md).
 entry/                        HarmonyOS entry module (ArkTS + NAPI)
   src/main/ets/               UI / parsing / Xray config / VPN extension
   src/main/cpp/               NAPI bridge + prebuilt libxray.so
-docs/                         Install, error codes, release, FAQ, rebuild
-scripts/                      Build / install / verify / cleanup scripts
+docs/                         Install, error codes, FAQ, rebuild
+scripts/                      Build / install / verify scripts
 icon-design/                  Icon design sources
 ```
 
